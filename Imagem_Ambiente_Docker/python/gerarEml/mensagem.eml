@@ -1,0 +1,13 @@
+Subject: Teste de Mensagem
+From: remetente@exemplo.com
+To: destinatario@exemplo.com
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+
+Olá,
+
+Esta é uma mensagem gerada automaticamente.
+
+Atenciosamente,
+Equipe

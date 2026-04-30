@@ -1,0 +1,140 @@
+x-common:
+  &common-settings
+  extra_hosts:
+    - "oradsv.cb.internal:IP"
+services:
+  wildfly:
+    image: wildfly-custom-jasper
+    <<: *common-settings
+    container_name: wildfly_credito
+    restart: always
+    ports:
+      - "8080:8080"
+      - "9990:9990"
+      - "8787:8787"
+    environment:
+      - "JAVA_OPTS=-agentlib:jdwp=transport=dt_socket,address=8787,server=y,suspend=n -Dprogram.name=\"JBossTools: WildFly 11\" -server -Xms10g -Xmx10g \
+              -Dorg.jboss.resolver.warning=true -Djava.net.preferIPv4Stack=true \
+              -Dsun.rmi.dgc.client.gcInterval=3600000 -Dsun.rmi.dgc.server.gcInterval=3600000 \
+              -Djboss.modules.system.pkgs=org.jboss.byteman -Djava.awt.headless=true \
+              -Dorg.jboss.logmanager.nocolor=true -Djboss.bind.address.management=localhost \
+              -XX:+UseG1GC -XX:+UseStringDeduplication \
+              -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp/heapdump.hprof"
+      - "JAVA=/usr/lib/jvm/java-1.8-openjdk/bin/java"
+    volumes:
+      ## PRODUTOS
+     - ./artefatos/portal-web.war:/opt/jboss/wildfly/standalone/deployments/portal-web.war
+      ## ARQUIVOS DE CONFIGURACAO
+      - ./opt/financial-services.conf:/opt/financial-services.conf
+      - ./standalones/standalone_ora_dsv.xml:/opt/jboss/wildfly/standalone/configuration/standalone.xml
+      - ./logs:/opt/jboss/wildfly/standalone/log
+    networks:
+      - dev-network
+      - net-integracao
+
+  # sbcredito:
+  #   image: sbcredito
+  #   <<: *common-settings
+  #   container_name: sbcredito
+  #   restart: always
+  #   ports:
+  #     - "40021:40021"
+  #     - "5019:5019"
+  #   environment:
+  #     - JAVA_TOOL_OPTIONS=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5019
+  #   volumes:
+  #     - ./opt/financial-services-becker.conf:/opt/financial-services.conf
+  #   networks:
+  #     - dev-network
+
+  # zookeeper:
+  #   container_name: zookeeper
+  #   image: confluentinc/cp-zookeeper:7.6.1 # Usando versão específica (Recomendado)
+  #   restart: always
+  #   environment:
+  #     ZOOKEEPER_CLIENT_PORT: 2181
+  #     ZOOKEEPER_TICK_TIME: 2000
+  #   ports:
+  #     - "2181:2181"
+  #   networks:
+  #     - dev-network
+
+  # kafka:
+  #   container_name: kafka
+  #   image: confluentinc/cp-kafka:7.6.1
+  #   restart: always
+  #   depends_on:
+  #     - zookeeper
+  #   ports:
+  #     - "29092:29092"
+  #   environment:
+  #     KAFKA_BROKER_ID: 1
+  #     KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+  #     KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:29092
+  #     KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:29092
+  #     KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+  #     KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+  #     KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+  #     KAFKA_JMX_PORT: 9997
+  #     KAFKA_JMX_HOSTNAME: kafka
+  #   networks:
+  #     - dev-network
+  # kafka-connect:
+  #   container_name: kafka-connect
+  #   image: confluentinc/cp-kafka-connect:7.6.1
+  #   depends_on:
+  #     - kafka
+  #   restart: always
+  #   ports:
+  #     - "8083:8083"
+  #   environment:
+  #     CONNECT_BOOTSTRAP_SERVERS: kafka:9092
+  #     CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect
+  #     CONNECT_GROUP_ID: compose-connect-group
+  #     CONNECT_CONFIG_STORAGE_TOPIC: docker-connect-configs
+  #     CONNECT_OFFSET_STORAGE_TOPIC: docker-connect-offsets
+  #     CONNECT_STATUS_STORAGE_TOPIC: docker-connect-status
+  #     CONNECT_KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+  #     CONNECT_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+  #     CONNECT_INTERNAL_KEY_CONVERTER: "org.apache.kafka.connect.json.JsonConverter"
+  #     CONNECT_INTERNAL_VALUE_CONVERTER: "org.apache.kafka.connect.json.JsonConverter"
+  #     CONNECT_LOG4J_ROOT_LOGLEVEL: "INFO"
+  #     CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
+  #     CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
+  #     CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+  #     CONNECT_REST_PORT: 8083
+  #     CONNECT_PLUGIN_PATH: "/usr/share/java"
+  #   volumes:
+  #     - ./kafka/ojdbc8-19.7.0.0.jar:/usr/share/java/ojdbc8.jar
+  #     - ./kafka/mssql-jdbc-8.4.1.jre8.jar:/usr/share/java/mssql-jdbc-8.4.1.jre8.jar
+  #     - ./kafka/kafka-connect-jdbc-10.7.4.jar:/usr/share/java/kafka-connect-jdbc-10.7.4.jar
+  #   networks:
+  #     - dev-network
+
+  # kafka-ui:
+  #   container_name: kafka-ui
+  #   image: provectuslabs/kafka-ui:latest
+  #   ports:
+  #     - 8889:8080
+  #   depends_on:
+  #     - zookeeper
+  #     - kafka
+  #   environment:
+  #     KAFKA_CLUSTERS_0_NAME: local
+  #     KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+  #     KAFKA_CLUSTERS_0_METRICS_PORT: 9997
+  #     DYNAMIC_CONFIG_ENABLED: 'true'
+  #   networks:
+  #     - dev-network
+
+volumes:
+  keycloak-data:
+    driver: local
+
+networks:
+  dev-network:
+    driver: bridge
+  net-integracao:
+    name: net-integracao
+    driver: bridge
+    external: true
